@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>App 生產線看板</title>
+<meta name="theme-color" content="#1b1d1f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9e7e1,#16181a);--panel:light-dark(#ffffff,#202326);--ink:light-dark(#1b1d1f,#ecebe7);--mute:light-dark(#5f6266,#a3a7ab);--line:light-dark(#cfccc4,#33373b);--go:light-dark(#1d8a4e,#3ec27a);--stop:light-dark(#c9302c,#ff6b5e);--wait:light-dark(#b8860b,#f2c230);--done:light-dark(#9ccfb2,#2b5a40);--hi:#f2c230}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+.num{font-family:"Barlow Condensed","Noto Sans TC",sans-serif;font-variant-numeric:tabular-nums}
+button,select,input{font:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+.wrap{max-width:1320px;margin:0 auto;padding:0 max(16px,3vw)}
+.hidden{display:none!important}
+.btn{border:1px solid var(--ink);background:var(--ink);color:var(--panel);border-radius:8px;padding:8px 14px;min-height:44px;font-weight:700}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.warn{background:transparent;color:var(--stop);border-color:var(--stop)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+input[type=text],input[type=email],input[type=password],select{font-size:16px;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+.msg{font-size:14px;color:var(--mute);min-height:1.5em;margin:8px 0 0}
+.msg.err{color:var(--stop)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.top{padding-top:24px;padding-bottom:16px;display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between}
+.top h1{margin:0;font-size:clamp(30px,4vw,44px);line-height:1.05;letter-spacing:-.02em;font-weight:900}
+.top p{margin:6px 0 0;color:var(--mute);font-size:15px}
+.who{font-size:14px;color:var(--mute);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+
+.auth{max-width:420px;margin:40px auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.auth h2{margin:0 0 4px;font-size:22px}
+.auth label{display:block;font-size:14px;margin-top:12px}
+.auth input{width:100%;margin-top:4px}
+.auth .row2{display:flex;gap:8px;margin-top:16px}
+.auth .row2 .btn{flex:1}
+
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:16px}
+.kpi{background:var(--panel);padding:12px 16px}
+.kpi b{display:block;font-size:clamp(28px,4vw,38px);line-height:1;font-weight:700}
+.kpi span{font-size:13px;color:var(--mute)}
+.kpi.bad b{color:var(--stop)}.kpi.good b{color:var(--go)}
+
+.main{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px;align-items:start;padding-bottom:40px}
+@media(max-width:1060px){.main{grid-template-columns:minmax(0,1fr)}}
+.board{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.bhead{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.bhead h2{margin:0;font-size:18px}
+.addf{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.addf input[type=text]{width:11em}
+.addf label.cb{font-size:14px;display:inline-flex;gap:4px;align-items:center;min-height:44px}
+.empty{padding:28px 8px;text-align:center;color:var(--mute)}
+
+.grid{display:grid;grid-template-columns:10.5em repeat(9,minmax(0,1fr))}
+.grid .sh{font-size:13px;color:var(--mute);text-align:center;padding:6px 2px 10px;border-bottom:2px solid var(--ink)}
+.grid .sh .num{display:block;font-size:18px;color:var(--ink);line-height:1}
+.grid .sh.auto{color:var(--go);font-weight:700}
+.row{display:contents;cursor:pointer}
+.row>div{border-bottom:1px solid var(--line);padding:10px 3px;display:flex;align-items:center;justify-content:center;min-height:62px}
+.row .nm{justify-content:flex-start;gap:8px;padding-left:4px}
+.row.sel>div{background:color-mix(in srgb,var(--hi) 16%,transparent)}
+.lamp{width:14px;height:14px;border-radius:50%;flex:none;background:currentColor;box-shadow:0 0 0 3px color-mix(in srgb,currentColor 22%,transparent)}
+.s-running{color:var(--go)}.s-done{color:var(--go)}.s-blocked{color:var(--stop)}.s-waiting{color:var(--wait)}.s-idle{color:var(--mute)}
+.nm strong{display:block;font-size:15px;line-height:1.25}
+.nm small{display:block;font-size:13px;color:var(--mute);line-height:1.3;overflow-wrap:anywhere}
+.seg{display:block;height:10px;width:100%;border-radius:5px;background:var(--done)}
+.seg.off{background:transparent;border:1px dashed var(--line)}
+.tok{font-size:13px;font-weight:700;color:#fff;border-radius:999px;padding:4px 9px;white-space:nowrap;background:var(--go)}
+.tok.blocked{background:var(--stop)}.tok.waiting{background:var(--wait);color:#1b1d1f}.tok.idle{background:var(--mute)}
+.tok.running{animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--go) 25%,transparent)}}
+.cards{display:none}
+@media(max-width:720px){.grid{display:none}.cards{display:grid;gap:10px}}
+.card{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--panel);text-align:left;color:var(--ink);width:100%}
+.card.sel{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.card .ct{display:flex;gap:10px;align-items:center}
+.card .bar{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:3px;margin:10px 0 6px}
+.card .bar i{height:10px;border-radius:3px;background:var(--line)}
+.card .bar i.d{background:var(--done)}
+.card .bar i.c{background:var(--go)}.card .bar i.c.blocked{background:var(--stop)}.card .bar i.c.waiting{background:var(--wait)}.card .bar i.c.idle{background:var(--mute)}
+.card .cs{font-size:13px;color:var(--mute)}
+
+.wo{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;position:sticky;top:16px}
+@media(max-width:1060px){.wo{position:static}}
+.wo h2{margin:0;font-size:24px;line-height:1.15;overflow-wrap:anywhere}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;margin-top:6px}
+.repo{font-size:13px;color:var(--mute);margin-top:4px;overflow-wrap:anywhere}
+.repo a{color:inherit}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.ctl .btn{flex:1 1 8em}
+.ctl select{flex:1 1 8em}
+.tl{list-style:none;margin:16px 0 0;padding:0;border-top:1px solid var(--line)}
+.tl li{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;gap:8px;align-items:start;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.tl .n{font-size:18px;color:var(--mute);text-align:center;line-height:1.2}
+.tl li.c{font-weight:700}.tl li.c .n{color:var(--ink)}
+.tl .sub{display:block;font-size:13px;color:var(--mute);font-weight:400;overflow-wrap:anywhere}
+.tl .sub a{color:inherit}
+.tl .st{font-size:13px;white-space:nowrap}
+.st.passed{color:var(--go)}.st.failed{color:var(--stop)}.st.running{color:var(--go)}.st.none{color:var(--mute)}
+.key{margin-top:16px;border:1px dashed var(--line);border-radius:8px;padding:12px;font-size:14px}
+.key h3{margin:0 0 6px;font-size:15px}
+.key code{display:block;font-size:13px;background:var(--bg);padding:8px;border-radius:6px;overflow-wrap:anywhere;margin:6px 0}
+.key ol{margin:6px 0 0;padding-left:1.3em;font-size:13px;color:var(--mute)}
+</style>
+</head>
+<body>
+
+<header class="wrap top">
+  <div>
+    <h1>App 生產線看板</h1>
+    <p>每個 App 是一張工單，流過九個工作站；機器人回報結果，卡關亮紅燈。</p>
+  </div>
+  <div class="who hidden" id="who"><span id="whoEmail"></span><button class="btn ghost" id="signOut" type="button">登出</button></div>
+</header>
+
+<section class="wrap hidden" id="authView" aria-label="登入">
+  <form class="auth" id="authForm">
+    <h2>登入看板</h2>
+    <p class="msg" style="margin:0">第一次使用請先按「註冊」，到信箱點確認連結後再回來登入。</p>
+    <label for="email">Email</label>
+    <input type="email" id="email" autocomplete="email" required>
+    <label for="password">密碼（至少 6 碼）</label>
+    <input type="password" id="password" autocomplete="current-password" minlength="6" required>
+    <div class="row2">
+      <button class="btn" type="submit" id="signIn">登入</button>
+      <button class="btn ghost" type="button" id="signUp">註冊</button>
+    </div>
+    <p class="msg" id="authMsg" role="status"></p>
+  </form>
+</section>
+
+<div class="hidden" id="appView">
+  <div class="wrap"><div class="kpis" id="kpis"></div></div>
+  <main class="wrap main">
+    <section class="board" aria-label="產線狀態">
+      <div class="bhead">
+        <h2>產線狀態</h2>
+        <form class="addf" id="addForm">
+          <label for="newName" style="position:absolute;left:-9999px">App 名稱</label>
+          <input type="text" id="newName" placeholder="App 名稱" maxlength="40" required>
+          <label for="newRepo" style="position:absolute;left:-9999px">GitHub repo</label>
+          <input type="text" id="newRepo" placeholder="帳號/repo（選填）" maxlength="100">
+          <label class="cb"><input type="checkbox" id="pfAndroid" checked>Android</label>
+          <label class="cb"><input type="checkbox" id="pfIos">iOS</label>
+          <label class="cb"><input type="checkbox" id="pfWeb">Web</label>
+          <button class="btn" type="submit">開新工單</button>
+        </form>
+      </div>
+      <p class="msg" id="boardMsg" role="status"></p>
+      <div class="grid" id="grid"></div>
+      <div class="cards" id="cards"></div>
+    </section>
+    <aside class="wo" id="wo" aria-live="polite"></aside>
+  </main>
+</div>
+
+<script src="vendor/supabase.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

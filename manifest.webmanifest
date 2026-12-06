@@ -1,0 +1,17 @@
+{
+  "name": "App 生產線看板",
+  "short_name": "生產線",
+  "description": "多個 App 從規劃到上架的流程看板",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "lang": "zh-Hant",
+  "background_color": "#16181a",
+  "theme_color": "#1b1d1f",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
